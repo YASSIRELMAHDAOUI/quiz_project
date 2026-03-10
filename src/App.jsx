@@ -27,21 +27,22 @@ function AppProjet() {
   const [showRanking, setShowRanking] = useState(false);
   const [gameStarted, setGameStarted] = useState(false);
 
-  // Vérifier le paramètre mode dans l'URL au chargement
+  // Vérifier le mode au chargement
   useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const mode = urlParams.get('mode');
-    
-    // Si le mode est "login", on est en mode joueur
-    if (mode === 'login') {
-      // On reste sur la page de login, pas besoin de set isAdmin
-      console.log("Mode joueur détecté");
-    }
-    
     // Charger les participants depuis localStorage
     const savedParticipants = localStorage.getItem("quizParticipants");
     if (savedParticipants) {
       setParticipants(JSON.parse(savedParticipants));
+    }
+
+    // Vérifier le paramètre mode dans l'URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const mode = urlParams.get('mode');
+    
+    // Si mode=login, on est en mode joueur (pas admin)
+    if (mode === 'login') {
+      console.log("Mode joueur détecté");
+      setIsAdmin(false); // S'assurer que ce n'est pas l'admin
     }
   }, []);
 
@@ -139,7 +140,7 @@ function AppProjet() {
     setParticipants(updatedParticipants);
     setCurrentUser(pseudo);
     setIsAuthenticated(true);
-    setGameStarted(true); // Démarrer le jeu après connexion
+    setGameStarted(true);
   };
 
   const handleGameStart = () => {
@@ -158,7 +159,7 @@ function AppProjet() {
     setScore(0);
     setIsAdmin(false);
     
-    // Rediriger vers la page d'accueil sans paramètre
+    // Rediriger vers la page d'accueil
     window.location.href = window.location.origin;
   };
 
@@ -166,8 +167,10 @@ function AppProjet() {
   const urlParams = new URLSearchParams(window.location.search);
   const mode = urlParams.get('mode');
 
-  // Si mode=login, afficher directement la page de connexion
-  if (mode === 'login' && !isAuthenticated && !isAdmin) {
+  // LOGIQUE DE RENDU CORRIGÉE
+  
+  // 1. PRIORITÉ ABSOLUE : Si mode=login et pas authentifié, afficher Login
+  if (mode === 'login' && !isAuthenticated) {
     return (
       <Login 
         onLogin={handleLogin} 
@@ -177,8 +180,41 @@ function AppProjet() {
     );
   }
 
-  // Mode Admin (si pas en mode login et pas de jeu démarré)
-  if (!gameStarted && !isAdmin && mode !== 'login') {
+  // 2. Si admin activé et jeu pas démarré, afficher AdminPanel
+  if (isAdmin && !gameStarted) {
+    return (
+      <AdminPanel 
+        onGameStart={handleGameStart}
+        participants={participants}
+      />
+    );
+  }
+
+  // 3. Si classement à afficher
+  if (showRanking) {
+    return (
+      <Ranking 
+        participants={participants} 
+        currentUser={currentUser}
+        onNewGame={resetGame}
+      />
+    );
+  }
+
+  // 4. Si jeu démarré mais questions pas chargées
+  if (gameStarted && questions.length === 0) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
+        <div className="bg-white rounded-2xl shadow-2xl p-12 text-center">
+          <div className="inline-block animate-spin rounded-full h-12 w-12 border-4 border-indigo-500 border-t-transparent mb-4"></div>
+          <h2 className="text-xl font-semibold text-gray-700">Chargement des questions...</h2>
+        </div>
+      </div>
+    );
+  }
+
+  // 5. PAGE D'ACCUEIL (par défaut)
+  if (!isAdmin && !isAuthenticated && !gameStarted && mode !== 'login') {
     return (
       <div className="min-h-screen bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
         <div className="text-center">
@@ -199,36 +235,6 @@ function AppProjet() {
               </span>
             </p>
           </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (isAdmin && !gameStarted) {
-    return (
-      <AdminPanel 
-        onGameStart={handleGameStart}
-        participants={participants}
-      />
-    );
-  }
-
-  if (showRanking) {
-    return (
-      <Ranking 
-        participants={participants} 
-        currentUser={currentUser}
-        onNewGame={resetGame}
-      />
-    );
-  }
-
-  if (questions.length === 0 && gameStarted) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
-        <div className="bg-white rounded-2xl shadow-2xl p-12 text-center">
-          <div className="inline-block animate-spin rounded-full h-12 w-12 border-4 border-indigo-500 border-t-transparent mb-4"></div>
-          <h2 className="text-xl font-semibold text-gray-700">Chargement des questions...</h2>
         </div>
       </div>
     );
