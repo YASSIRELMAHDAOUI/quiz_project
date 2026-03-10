@@ -12,8 +12,8 @@ export default function AdminPanel({ onGameStart, participants }) {
 
   const generateQRCode = async () => {
     try {
-      // L'URL de votre application (à modifier selon votre déploiement)
-      const gameUrl = window.location.origin; // ou une URL spécifique
+      // URL FIXE avec le paramètre mode=login pour que les joueurs arrivent directement sur la page de connexion
+      const gameUrl = "https://quiz-project-qfmg3ya6k-yasser-elmehdaouis-projects.vercel.app/?mode=login";
       
       const url = await QRCode.toDataURL(gameUrl, {
         width: 400,
@@ -60,6 +60,12 @@ export default function AdminPanel({ onGameStart, participants }) {
                 Scannez ce code avec votre téléphone<br />
                 pour rejoindre la partie
               </p>
+              {/* Affichage de l'URL pour vérification */}
+              <div className="mt-4 p-3 bg-indigo-50 rounded-lg w-full">
+                <p className="text-xs text-indigo-600 font-mono break-all text-center">
+                  URL: https://quiz-project-qfmg3ya6k-yasser-elmehdaouis-projects.vercel.app/?mode=login
+                </p>
+              </div>
             </>
           ) : (
             <div className="w-64 h-64 bg-gray-200 rounded-xl flex items-center justify-center mb-4">
@@ -111,6 +117,17 @@ export default function AdminPanel({ onGameStart, participants }) {
           </svg>
           Lancer le quiz ({participants.length} joueur{participants.length > 1 ? 's' : ''})
         </button>
+
+        {/* Instructions */}
+        <div className="mt-6 p-4 bg-white/5 rounded-lg border border-white/10">
+          <h4 className="text-white font-semibold mb-2">📋 Instructions :</h4>
+          <ul className="text-white/70 text-sm space-y-1">
+            <li>1. Les joueurs scannent le QR code avec leur téléphone</li>
+            <li>2. Ils arrivent directement sur la page de connexion</li>
+            <li>3. Ils entrent leur pseudo et rejoignent la partie</li>
+            <li>4. Lancez le quiz quand tous les joueurs sont connectés</li>
+          </ul>
+        </div>
       </div>
     </div>
   );

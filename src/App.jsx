@@ -27,8 +27,18 @@ function AppProjet() {
   const [showRanking, setShowRanking] = useState(false);
   const [gameStarted, setGameStarted] = useState(false);
 
-  // Charger les participants
+  // Vérifier le paramètre mode dans l'URL au chargement
   useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const mode = urlParams.get('mode');
+    
+    // Si le mode est "login", on est en mode joueur
+    if (mode === 'login') {
+      // On reste sur la page de login, pas besoin de set isAdmin
+      console.log("Mode joueur détecté");
+    }
+    
+    // Charger les participants depuis localStorage
     const savedParticipants = localStorage.getItem("quizParticipants");
     if (savedParticipants) {
       setParticipants(JSON.parse(savedParticipants));
@@ -129,6 +139,7 @@ function AppProjet() {
     setParticipants(updatedParticipants);
     setCurrentUser(pseudo);
     setIsAuthenticated(true);
+    setGameStarted(true); // Démarrer le jeu après connexion
   };
 
   const handleGameStart = () => {
@@ -146,13 +157,32 @@ function AppProjet() {
     setCurrentQuestion(0);
     setScore(0);
     setIsAdmin(false);
+    
+    // Rediriger vers la page d'accueil sans paramètre
+    window.location.href = window.location.origin;
   };
 
-  // Mode Admin
-  if (!gameStarted && !isAdmin) {
+  // Vérifier le mode dans l'URL
+  const urlParams = new URLSearchParams(window.location.search);
+  const mode = urlParams.get('mode');
+
+  // Si mode=login, afficher directement la page de connexion
+  if (mode === 'login' && !isAuthenticated && !isAdmin) {
+    return (
+      <Login 
+        onLogin={handleLogin} 
+        participantsCount={participants.length}
+        maxParticipants={15}
+      />
+    );
+  }
+
+  // Mode Admin (si pas en mode login et pas de jeu démarré)
+  if (!gameStarted && !isAdmin && mode !== 'login') {
     return (
       <div className="min-h-screen bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
         <div className="text-center">
+          <h1 className="text-4xl font-bold text-white mb-8">🎮 Quiz Challenge</h1>
           <button
             onClick={() => setIsAdmin(true)}
             className="px-8 py-4 bg-white text-indigo-600 rounded-xl font-semibold hover:shadow-xl transform hover:-translate-y-1 transition-all duration-300"
@@ -160,6 +190,15 @@ function AppProjet() {
             🎮 Créer une nouvelle partie
           </button>
           <p className="text-white/80 mt-4">(Mode administrateur)</p>
+          
+          <div className="mt-8 p-4 bg-white/10 rounded-lg">
+            <p className="text-white text-sm">
+              URL pour les joueurs : <br />
+              <span className="font-mono text-xs bg-white/20 p-2 rounded mt-2 block">
+                {window.location.origin}/?mode=login
+              </span>
+            </p>
+          </div>
         </div>
       </div>
     );
@@ -174,16 +213,6 @@ function AppProjet() {
     );
   }
 
-  if (!isAuthenticated && gameStarted) {
-    return (
-      <Login 
-        onLogin={handleLogin} 
-        participantsCount={participants.length}
-        maxParticipants={15}
-      />
-    );
-  }
-
   if (showRanking) {
     return (
       <Ranking 
@@ -194,7 +223,7 @@ function AppProjet() {
     );
   }
 
-  if (questions.length === 0) {
+  if (questions.length === 0 && gameStarted) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
         <div className="bg-white rounded-2xl shadow-2xl p-12 text-center">
@@ -205,10 +234,87 @@ function AppProjet() {
     );
   }
 
-  // Interface du quiz (identique à avant)
+  // Interface du quiz
   return (
     <div className="min-h-screen bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center p-4">
-      {/* ... reste du code du quiz ... */}
+      {/* Bannière du joueur */}
+      <div className="fixed top-0 left-0 right-0 bg-indigo-900/50 backdrop-blur-lg text-white py-2 px-4">
+        <div className="max-w-3xl mx-auto flex justify-between items-center">
+          <div className="flex items-center gap-2">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+            <span className="font-semibold">{currentUser}</span>
+          </div>
+          <div className="flex items-center gap-4">
+            <span className="text-sm">Participants: {participants.length}/15</span>
+            <div className="flex items-center gap-1">
+              <span className="text-yellow-400 font-bold">{score}</span>
+              <span className="text-sm">pts</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl overflow-hidden animate-slideIn mt-12">
+        <div className="bg-gradient-to-r from-indigo-600 to-purple-600 p-6 text-white">
+          <div className="flex items-center justify-between">
+            <Progress current={currentQuestion} total={questions.length} />
+            <Timer timeLeft={timeLeft} totalTime={15} />
+          </div>
+        </div>
+
+        <div className="p-8">
+          <Question 
+            question={questions[currentQuestion].question}
+            category={questions[currentQuestion].category}
+            difficulty={questions[currentQuestion].difficulty}
+          />
+          
+          <Options 
+            options={options} 
+            handleAnswer={handleAnswer}
+            isAnswered={isAnswered}
+            selectedOption={selectedOption}
+            correctAnswer={questions[currentQuestion]?.correct_answer}
+          />
+        </div>
+
+        {isAnswered && (
+          <div className="p-6 bg-gray-50 border-t border-gray-200">
+            <div className="text-center text-lg font-medium">
+              {selectedOption === questions[currentQuestion].correct_answer ? (
+                <span className="text-green-600 flex items-center justify-center">
+                  <svg className="w-6 h-6 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                  </svg>
+                  Bonne réponse ! +1 point
+                </span>
+              ) : (
+                <span className="text-red-600">
+                  ✗ La bonne réponse était : {questions[currentQuestion].correct_answer}
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <style jsx>{`
+        @keyframes slideIn {
+          from {
+            opacity: 0;
+            transform: translateY(30px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+        .animate-slideIn {
+          animation: slideIn 0.5s ease-out;
+        }
+      `}</style>
     </div>
   );
 }
