@@ -7,8 +7,8 @@ export default function Login({ onLogin, participantsCount, maxParticipants = 15
   const [scanSuccess, setScanSuccess] = useState(false);
 
   useEffect(() => {
-    // URL de votre application Vercel (à vérifier/modifier)
-    const expectedUrl = "https://quiz-project-qfmg3ya6k-yasser-elmehdaouis-projects.vercel.app";
+    // URL de base de votre application
+    const baseUrl = "https://quiz-project-qfmg3ya6k-yasser-elmehdaouis-projects.vercel.app";
     
     // Initialiser le scanner QR code
     const scanner = new Html5QrcodeScanner(
@@ -25,28 +25,28 @@ export default function Login({ onLogin, participantsCount, maxParticipants = 15
     scanner.render(success, error);
 
     function success(result) {
-      // Nettoyer l'URL scannée (enlever les éventuels espaces ou retours à la ligne)
+      // Nettoyer l'URL scannée
       const scannedUrl = result.trim();
       
-      // Vérifier que le QR code scanné correspond à l'URL de l'application
-      // Ou commence par l'URL de l'application (pour les cas avec paramètres)
-      if (scannedUrl === expectedUrl || scannedUrl.startsWith(expectedUrl)) {
+      // Accepter l'URL de base OU l'URL avec mode=login
+      if (scannedUrl === baseUrl || 
+          scannedUrl === `${baseUrl}/` || 
+          scannedUrl.startsWith(`${baseUrl}/?mode=login`) ||
+          scannedUrl === `${baseUrl}/?mode=login`) {
+        
         scanner.clear();
         setScanSuccess(true);
         console.log("✅ QR Code valide scanné:", scannedUrl);
       } else {
         console.error("❌ QR Code invalide:", scannedUrl);
-        // Afficher un message d'erreur à l'utilisateur
         setError("QR code invalide. Veuillez scanner le QR code fourni par l'organisateur.");
       }
     }
 
     function error(err) {
-      // Ne pas afficher les erreurs de lecture en console (trop verbeux)
-      // console.warn(err);
+      // Ignorer les erreurs de lecture
     }
 
-    // Nettoyage du scanner lors du démontage du composant
     return () => {
       scanner.clear().catch(console.error);
     };
@@ -70,7 +70,6 @@ export default function Login({ onLogin, participantsCount, maxParticipants = 15
       return;
     }
 
-    // Tout est bon, on appelle la fonction de connexion
     onLogin(pseudo);
   };
 
